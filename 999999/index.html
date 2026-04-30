@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>互動式課堂工具</title>
+
+    <link rel="stylesheet" type="text/css" href="style.css">
+
+  </head>
+
+  <body>
+    <div id="app">
+      <header class="app-header">
+        <div class="brand">互動式教室工具</div>
+        <nav>
+          <button :class="{active: activeView==='lottery'}" @click="activeView='lottery'">🎲 抽籤</button>
+          <button :class="{active: activeView==='scoreboard'}" @click="activeView='scoreboard'">🏆 計分板</button>
+          <button :class="{active: activeView==='timer'}" @click="activeView='timer'">⏱️ 計時器</button>
+          <button :class="{active: activeView==='quiz'}" @click="activeView='quiz'">📝 測驗卷</button>
+        </nav>
+      </header>
+      <div class="hero-card">
+        <div class="hero-title">課堂互動工具一站式管理</div>
+        <div class="hero-subtitle">快速抽籤、團隊計分、報告倒數與即時測驗，讓課堂更有節奏。</div>
+        <div class="hero-badges">
+
+        </div>
+        <div class="music-control">
+          <button @click="toggleBgm">{{ bgmPlaying ? '🔈 暫停音樂' : '🎵 播放音樂' }}</button>
+        </div>
+      </div>
+
+      <main class="app-main">
+        <section v-if="activeView==='lottery'" class="panel">
+          <h2>隨機抽籤</h2>
+          <div class="panel-row">
+            <textarea v-model="lotteryInput" placeholder="請輸入學生姓名或組別，每行一筆"></textarea>
+            <div class="lottery-controls">
+              <button @click="loadLotteryList">載入名單</button>
+              <button @click="startLottery" :disabled="lotteryCandidates.length===0 || lotteryRunning">開始抽籤</button>
+              <button @click="stopLottery" :disabled="!lotteryRunning">停止</button>
+              <label><input type="checkbox" v-model="excludeWinner"> 排除已中籤者</label>
+            </div>
+          </div>
+          <div class="lottery-result">
+            <div class="lottery-display">{{ lotteryDisplay }}</div>
+            <div v-if="lotteryWinner" class="winner">中籤結果：{{ lotteryWinner }}</div>
+          </div>
+        </section>
+
+        <section v-if="activeView==='scoreboard'" class="panel">
+          <h2>小組計分板</h2>
+          <div class="panel-row scoreboard-top">
+            <div>
+              <input v-model="newTeamName" placeholder="新增組別名稱" />
+              <button @click="addTeam">新增組別</button>
+            </div>
+            <button class="secondary" @click="resetScores">重設分數</button>
+          </div>
+          <div class="scoreboard-list">
+            <div v-for="team in sortedTeams" :key="team.id" class="scoreboard-card">
+              <div class="team-name">{{ team.name }}</div>
+              <div class="team-score">{{ team.score }}</div>
+              <div class="score-actions">
+                <button @click="changeScore(team, 1)">+1</button>
+                <button @click="changeScore(team, 5)">+5</button>
+                <button @click="changeScore(team, -1)">-1</button>
+                <button @click="changeScore(team, -5)">-5</button>
+                <button class="remove" @click="removeTeam(team.id)">移除</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section v-if="activeView==='timer'" class="panel">
+          <h2>報告計時器</h2>
+          <div class="timer-display">{{ formattedTime }}</div>
+          <div class="timer-buttons">
+            <button @click="setTimer(180)">3 分</button>
+            <button @click="setTimer(300)">5 分</button>
+            <button @click="setTimer(600)">10 分</button>
+          </div>
+          <div class="timer-actions">
+            <button @click="startTimer" :disabled="timerRunning">開始</button>
+            <button @click="pauseTimer" :disabled="!timerRunning">暫停</button>
+            <button @click="resetTimer">重置</button>
+          </div>
+        </section>
+
+        <section v-if="activeView==='quiz'" class="panel quiz-panel">
+          <h2>數位測驗</h2>
+          <div v-for="(item, index) in quizQuestions" :key="index" class="quiz-item">
+            <div class="quiz-title">{{ index + 1 }}. {{ item.question }}</div>
+            <div class="quiz-options">
+              <label v-for="option in item.options" :key="option.value" class="option-item">
+                <input
+                  v-if="item.type === 'multiple'"
+                  type="checkbox"
+                  :checked="isOptionChecked(index, option.value)"
+                  @change="toggleMultipleAnswer(index, option.value)">
+                <input
+                  v-else
+                  type="radio"
+                  :name="'q_' + index"
+                  :value="option.value"
+                  v-model="userAnswers[index]">
+                <span>{{ option.label }}</span>
+              </label>
+            </div>
+            <div v-if="submitted" class="quiz-feedback" :class="{'correct': isCorrect(index), 'incorrect': !isCorrect(index)}">
+              正確答案：{{ correctAnswerText(item) }}
+            </div>
+          </div>
+          <div class="quiz-footer">
+            <button @click="submitQuiz" :disabled="submitted">提交答案</button>
+            <div v-if="submitted" class="quiz-score">得分：{{ quizScore }} / {{ quizQuestions.length }}</div>
+          </div>
+        </section>
+      </main>
+      <audio id="bgm" :src="audioUrl" preload="auto"></audio>
+    </div>
+
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    <script src="sketch.js"></script>
+  </body>
+</html>
